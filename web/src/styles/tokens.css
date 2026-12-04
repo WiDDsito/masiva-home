@@ -9,6 +9,7 @@
 
   /* Marca ---------------------------------------------------------------- */
   --color-charcoal: #191817;
+  --color-white: #ffffff;
   --color-ivory: #f5f3ef;
   --color-greige: #d8d0c4;
   --color-walnut: #8c6a49;
@@ -34,7 +35,7 @@
   /* Secciones oscuras: carbón en ambos modos ----------------------------- */
   --dark-bg: var(--color-charcoal);
   --dark-surface: #232120;
-  --dark-text: var(--color-ivory);
+  --dark-text: var(--color-white);
   --dark-muted: rgba(245, 243, 239, 0.72);
   --dark-border: rgba(245, 243, 239, 0.18);
   --dark-accent: var(--color-brass-light);
