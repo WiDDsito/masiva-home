@@ -1,32 +1,55 @@
 import { useState } from 'react'
-import { products } from '../content/demo'
+import type { KeyboardEvent, MouseEvent } from 'react'
 import { categoryPreviewImage } from '../content/images'
-import { productFamilies, productFamilyById } from '../content/catalogFilters'
+import { productFamilies } from '../content/catalogFilters'
 
 const groups = [
-  { name: 'Sala y comedor', ids: ['aparadores', 'mesas-de-centro', 'mesas-de-tv'] },
-  { name: 'Dormitorio', ids: ['roperos'] },
-  { name: 'Oficina y orden', ids: ['escritorios', 'archivadores'] },
+  { name: 'Sala y comedor', ids: ['aparadores', 'mesas-de-centro', 'mesas-de-tv', 'mesas-de-comedor'] },
+  { name: 'Dormitorio', ids: ['roperos', 'veladores', 'tocadores', 'comodas-cajoneras'] },
+  { name: 'Oficina y orden', ids: ['escritorios', 'archivadores', 'estantes', 'libreros'] },
 ]
-const countFor = (id: string) => products.filter(product => productFamilyById[product.id] === id).length
 
-/** Categories and preview use the same selection for mouse, keyboard and touch. */
 export function MegaMenu({ onSelect, mobile = false }: { onSelect: (id: string) => void; mobile?: boolean }) {
-  const [hovered, setHovered] = useState('aparadores')
-  const featured = productFamilies.find(category => category.id === hovered)!
-  const image = categoryPreviewImage(hovered)
-  return <div className={`mega${mobile ? ' mega--mobile' : ''}`} id={mobile ? 'mega-tienda-movil' : 'mega-tienda'} data-lenis-prevent>
+  const [active, setActive] = useState(0)
+  const menuId = mobile ? 'mega-tienda-movil' : 'mega-tienda'
+  const panelId = menuId + '-panel'
+
+  function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let next = index
+    switch (event.key) {
+      case 'ArrowRight': next = (index + 1) % groups.length; break
+      case 'ArrowLeft': next = (index + groups.length - 1) % groups.length; break
+      case 'Home': next = 0; break
+      case 'End': next = groups.length - 1; break
+      default: return
+    }
+    event.preventDefault()
+    setActive(next)
+    document.getElementById(menuId + '-tab-' + next)?.focus()
+  }
+
+  function navigate(event: MouseEvent<HTMLAnchorElement>, id: string) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    onSelect(id)
+  }
+
+  return <div className={mobile ? 'mega mega--mobile' : 'mega'} id={menuId} data-lenis-prevent>
     <div className="mega__inner">
-      <div className="mega__browse">
-        <button className="mega__all" type="button" onClick={() => onSelect('all')}>Ver todo el catálogo <span aria-hidden="true">↗</span></button>
-        <div className="mega__categories">
-          {groups.map(group => <div className="mega__group" key={group.name}><h2>{group.name}</h2>{group.ids.map(id => <button key={id} className="mega__link" type="button" onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(id) }} onFocus={() => setHovered(id)} onClick={() => onSelect(id)}><span>{productFamilies.find(category => category.id === id)?.name}</span><span className="mega__count">{countFor(id)}</span></button>)}</div>)}
-        </div>
+      <div className="mega__tabs" role="tablist" aria-label="Ambientes de la tienda">
+        {groups.map((group, index) => <button key={group.name} type="button" role="tab"
+          id={menuId + '-tab-' + index} aria-selected={index === active} aria-controls={panelId}
+          tabIndex={index === active ? 0 : -1} onClick={() => setActive(index)}
+          onKeyDown={event => moveTab(event, index)}>{group.name}</button>)}
       </div>
-      <button type="button" className="mega__feature" aria-label={`Ver ${featured.name.toLowerCase()}`} onClick={() => onSelect(featured.id)}>
-        {image && <img className="mega__feature-img" src={image} alt={featured.name} loading="lazy" width="400" height="300" />}
-        <span className="mega__feature-label"><strong>{featured.name}</strong><span>{countFor(featured.id)} {countFor(featured.id) === 1 ? 'modelo' : 'modelos'} · Explorar categoría</span></span>
-      </button>
+      <div className="mega__cards" role="tabpanel" id={panelId} aria-labelledby={menuId + '-tab-' + active}>
+        {groups[active].ids.map(id => <a key={id} className="mega__link" href={'#catalogo?categoria=' + id}
+          onClick={event => navigate(event, id)}>
+          <img src={categoryPreviewImage(id)} alt="" loading="lazy" width="400" height="300" />
+          <span>{productFamilies.find(family => family.id === id)?.name}</span>
+        </a>)}
+      </div>
+      <a className="mega__all btn btn--primary" href="#catalogo" onClick={event => navigate(event, 'all')}>Ver toda la tienda</a>
     </div>
   </div>
 }
