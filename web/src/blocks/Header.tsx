@@ -236,6 +236,19 @@ export function Header({ onCatalogNavigate, onSearchNavigate }: { onCatalogNavig
           >
             {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
           </button>
+          <a className="icon-btn" href="/#ayuda?tema=preguntas" aria-label="Preguntas frecuentes" onClick={event => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            setMegaMode('closed')
+            setOpen(false)
+            if (document.getElementById('help-title')) {
+              window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+            }
+          }}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .8-1.6 1.1-1.6 2.6m0 3h.01" strokeLinecap="round" />
+            </svg>
+          </a>
           <a className="icon-btn" href="#catalogo?buscar" aria-label="Buscar productos" onClick={event => {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
             event.preventDefault()
