@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { categories, contact, IS_DEMO } from '../content/demo'
+import { categories, contact } from '../content/demo'
 import { images } from '../content/images'
 
 export function Footer() {
@@ -22,7 +22,7 @@ export function Footer() {
               Tienda
             </h2>
             <ul className="footer__list">
-              {categories.map((category) => (
+              {categories.filter(category => category.id !== 'almacenaje').map((category) => (
                 <li key={category.id}>
                   <a href={`#catalogo?categoria=${category.id}`}>{category.name}</a>
                 </li>
@@ -103,11 +103,6 @@ export function Footer() {
         <div className="footer__bottom">
           <span>© 2026 Masiva Home. Todos los derechos reservados.</span>
           <span>Lima, Perú · Atención personalizada para tu compra.</span>
-          {IS_DEMO && (
-            <span className="footer__demo" role="note">
-              Vista local: selección parcial con precios de Carga General. Disponibilidad, entrega y pago en línea por confirmar.
-            </span>
-          )}
         </div>
       </div>
     </footer>
