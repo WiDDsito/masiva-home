@@ -208,7 +208,7 @@ export function Header({ onCatalogNavigate, onSearchNavigate }: { onCatalogNavig
               onKeyDown={event => {
                 if (event.key === 'ArrowDown') {
                   event.preventDefault(); suppressHover.current = false; cancelClose(); setMegaMode('pinned')
-                  requestAnimationFrame(() => megaRoot.current?.querySelector<HTMLButtonElement>('.mega__all')?.focus())
+                  requestAnimationFrame(() => megaRoot.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus())
                 }
               }}
             >

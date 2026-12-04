@@ -33,7 +33,7 @@ try {
     assert.equal(await page.locator('.site-header').evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.animationName === 'menu-link-enter').length), 0)
     await page.getByRole('button', { name: 'Tienda', exact: true }).focus()
     await page.keyboard.press('ArrowDown')
-    await page.waitForFunction(() => document.activeElement?.classList.contains('mega__all'))
+    await page.waitForFunction(() => document.activeElement?.matches('[role=tab][aria-selected=true]'))
     console.log('PASS movimiento reducido y acceso por teclado')
   } finally { await page.close() }
 } finally { await browser.close() }
