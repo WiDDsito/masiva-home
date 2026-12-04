@@ -4,8 +4,6 @@
  */
 import { images } from './images'
 
-export const IS_DEMO = true
-
 export type Availability = 'in_stock' | 'made_to_order' | 'unconfirmed'
 
 export interface DemoCategory {
