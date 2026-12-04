@@ -8,6 +8,7 @@ import sodimac from '../../assets/retail/sodimac.png'
 import promart from '../../assets/retail/promart.png'
 import oechsle from '../../assets/retail/oechsle.webp'
 import plazaVea from '../../assets/retail/plaza-vea.jpg'
+import carsa from '../../assets/retail/carsa.webp'
 
 const plazaVeaUrl = 'https://www.plazavea.com.pe/search/?_query=masiva%20home'
 const retailers = [
@@ -16,6 +17,7 @@ const retailers = [
   { name: 'Promart', image: promart, href: 'https://www.promart.pe/search?_query=MASIVA%20HOME', className: 'contact__retail-link--promart' },
   { name: 'Oechsle', image: oechsle, href: plazaVeaUrl },
   { name: 'Plaza Vea', image: plazaVea, href: plazaVeaUrl, className: 'contact__retail-link--plaza-vea' },
+  { name: 'Carsa', image: carsa, href: 'https://www.carsa.pe/Masiva%20Home?map=sellerName' },
 ]
 
 export function Contact() {
