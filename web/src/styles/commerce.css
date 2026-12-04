@@ -57,7 +57,7 @@
  .product__model { font-size: .6875rem; }
  .product .btn { width: 100%; padding-inline: .5rem; }
 }
-@media (max-width: 360px) { .brand { font-size: .875rem; letter-spacing: .08em; } .header__inner { gap: .25rem; } .header__actions { gap: 0; } .header__actions .icon-btn { width: 36px; } }
+@media (max-width: 480px) { .brand { font-size: .875rem; letter-spacing: .08em; } .header__inner { gap: .25rem; } .header__actions { gap: 0; } .header__actions .icon-btn { width: 36px; } }
 
 .products--preview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .products--preview .product__media { aspect-ratio: 4 / 3; }
