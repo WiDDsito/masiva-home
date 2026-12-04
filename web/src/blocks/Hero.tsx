@@ -1,6 +1,5 @@
 import { SplitText } from '../components/SplitText'
 import { Button } from '../components/Button'
-import { Cota } from '../components/Cota'
 import { HeroVideo } from '../components/HeroVideo'
 import { claims, contact } from '../content/demo'
 import { useEffect, useState } from 'react'
@@ -41,8 +40,6 @@ export function Hero() {
             Cotizar por WhatsApp
           </Button>
         </div>
-
-        <Cota className="hero__cota" value="130 × 100 × 35 cm" label="Largo × alto × fondo del aparador" />
 
         <div className="hero__claims">
           {claims.map((claim) => (

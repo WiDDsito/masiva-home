@@ -5,9 +5,8 @@
  .hero--entering .hero__visual { animation: hero-media-enter 1300ms cubic-bezier(.77,0,.175,1) both; }
  .hero--entering .hero__line-inner { animation: hero-copy-enter 850ms var(--ease) 160ms both; }
  .hero--entering .hero__line:nth-child(2) .hero__line-inner { animation-delay: 280ms; }
- .hero--entering .hero__lead, .hero--entering .hero__actions, .hero--entering .hero__cota, .hero--entering .hero__claims, .hero--entering .hero__video-control { animation: hero-copy-enter 650ms var(--ease) 380ms both; }
+ .hero--entering .hero__lead, .hero--entering .hero__actions, .hero--entering .hero__claims, .hero--entering .hero__video-control { animation: hero-copy-enter 650ms var(--ease) 380ms both; }
  .hero--entering .hero__actions, .hero--entering .hero__video-control { animation-delay: 460ms; }
- .hero--entering .hero__cota { animation-delay: 520ms; }
  .hero--entering .hero__claims { animation-delay: 600ms; }
 }
 @keyframes hero-media-enter { from { opacity: .25; clip-path: inset(8% 4%); transform: scale(1.025); } to { opacity: 1; clip-path: inset(0); transform: none; } }
