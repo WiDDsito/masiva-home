@@ -1,3 +1,4 @@
+import { useId, useState } from 'react'
 import { Button } from '../components/Button'
 import { contact } from '../content/demo'
 import '../styles/help.css'
@@ -33,18 +34,44 @@ const topics = {
   },
 }
 
+function HelpQuestion({ title, text }: { title: string; text: string }) {
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  return <div className="help-question" data-open={open}>
+    <h2>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        {title}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+    </h2>
+    <div className="help-question__answer" id={id} aria-hidden={!open}>
+      <div><p>{text}</p></div>
+    </div>
+  </div>
+}
+
 export function Help({ topic }: { topic: string }) {
   const selected = Object.hasOwn(topics, topic) ? topic as keyof typeof topics : 'preguntas'
   const content = topics[selected]
   const whatsapp = `${contact.whatsapp.split('?')[0]}?text=${encodeURIComponent(content.message)}`
   return <section className="help-page container" aria-labelledby="help-title">
-    <nav className="help-page__nav" aria-label="Ayuda para tu compra">
+    <div className="help-page__intro">
+      <h1 id="help-title">Ayuda para tu compra</h1>
+      <p>Resuelve tus dudas sobre nuestros muebles, la entrega y la garantía.</p>
+    </div>
+    <nav className="help-page__nav" aria-label="Temas de ayuda">
       {Object.entries(topics).map(([id, item]) => <a key={id} href={`#ayuda?tema=${id}`} aria-current={selected === id ? 'page' : undefined}>{item.title}</a>)}
     </nav>
-    <h1 id="help-title">{content.title}</h1>
-    <div className="help-page__content">
-      {content.sections.map(([title, text]) => <section key={title}><h2>{title}</h2><p>{text}</p></section>)}
+    <div className="help-page__topic" key={selected}>
+      <div className="help-page__content">
+        {content.sections.map(([title, text]) => <HelpQuestion key={title} title={title} text={text} />)}
+      </div>
+      <div className="help-page__actions">
+        <Button href={whatsapp} external>{content.action}</Button>
+        <a className="link" href="#catalogo">Explorar el catálogo</a>
+      </div>
     </div>
-    <div className="help-page__actions"><Button href={whatsapp} external>{content.action}</Button><a className="link" href="#catalogo">Explorar el catálogo</a></div>
   </section>
 }
