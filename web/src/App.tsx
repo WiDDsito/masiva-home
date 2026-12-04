@@ -79,7 +79,7 @@ export function App() {
       }
     })
     return () => cancelAnimationFrame(frame)
-  }, [isCatalog, page, helpTopic, productId])
+  }, [isCatalog, page, productId])
 
   return (
     <CartProvider>
