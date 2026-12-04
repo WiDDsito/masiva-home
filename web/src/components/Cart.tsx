@@ -1,13 +1,15 @@
+import { WooLineControls } from './WooLineControls'
 import { Button } from './Button'
 import { CartNotice } from './CartNotice'
 import { useEffect, useRef } from 'react'
-import { products, contact } from '../content/demo'
+import { contact } from '../content/demo'
 import { useCart } from '../lib/CartContext'
+import { localCartSummary } from '../lib/localCartSummary'
 import { formatPEN } from '../lib/format'
 import { formatWooCartMoney } from '../lib/wooCart'
 
 export function Cart() {
-  const { lines, wooCart, setQuantity, open, setOpen } = useCart()
+  const { lines, wooCart, wooCheckoutUrl, wooNativeCartUrl, wooCartFallbackUrl, wooNotice, wooPending, wooCartStatus, refreshWooCart, setQuantity, open, setOpen } = useCart()
   const dialog = useRef<HTMLDialogElement>(null)
   const closing = useRef(false)
   useEffect(() => {
@@ -43,15 +45,21 @@ export function Cart() {
     }
     if (element.dataset.closing === 'true') setOpen(false)
   }
-  const items = lines.flatMap(line => { const product = products.find(p => p.id === line.id); return product ? [{ ...line, product }] : [] })
+  const { items, subtotal: total } = localCartSummary(lines)
   const wooItems = wooCart?.items ?? []
-  const total = items.reduce((n, l) => n + Math.round(l.product.price * 100) * l.quantity, 0) / 100
   const message = `Hola, quisiera confirmar disponibilidad y entrega de:\n${items.map(l => `${l.quantity} × ${l.product.name} (${l.product.model}, ${l.product.color}) — ${formatPEN(l.product.price * l.quantity)}`).join('\n')}\nSubtotal de productos: ${formatPEN(total)}. Envío por confirmar.`
   const whatsapp = `${contact.whatsapp.split('?')[0]}?text=${encodeURIComponent(message)}`
   return <>
     <CartNotice />
     <dialog ref={dialog} id="shopping-bag" className="cart-dialog" aria-labelledby="cart-title" onCancel={event => { event.preventDefault(); void requestClose() }} onClose={() => setOpen(false)} data-lenis-prevent>
       <div className="cart-dialog__head"><h2 id="cart-title">Tu carrito</h2><button className="icon-btn" type="button" autoFocus aria-label="Cerrar carrito" onClick={() => void requestClose()}>×</button></div>
+      {!wooNativeCartUrl && wooCartFallbackUrl && wooItems.length > 0 && !wooPending && wooCartStatus === 'ready' && <a className="link" href={wooCartFallbackUrl}>Ir al pago en Masiva Home</a>}
+      {wooNotice && <p role="alert">{wooNotice}</p>}
+      {wooNativeCartUrl && <a className="link" href={wooNativeCartUrl}>Abrir carrito de WooCommerce</a>}
+      {wooCartStatus === 'error' && <div className="cart-summary">
+        <p role="alert">No pudimos consultar tu carrito de WooCommerce.</p>
+        <Button variant="ghost" onClick={refreshWooCart}>Volver a intentar</Button>
+      </div>}
       {items.length || wooItems.length ? <>
         <ul className="cart-lines">{items.map(({ id, quantity, product }) => <li key={id}>
           {product.image ? <img src={product.image} alt="" width="80" height="90" /> : <span aria-hidden="true" />}
@@ -65,21 +73,23 @@ export function Cart() {
             <h3>{item.name}</h3>
             {item.variation.map(pair => <p key={pair.attribute}>{pair.attribute}: {pair.value}</p>)}
             <p>Cantidad: {item.quantity} × {formatWooCartMoney(item.prices.price, item.prices)}</p>
+            {wooCheckoutUrl && <WooLineControls item={item} />}
             <p>{formatWooCartMoney(item.totals.line_total, item.totals)}</p>
           </div>
         </li>)}</ul>
-        <div className="cart-checkout-action">
-          <Button block onClick={() => {
+        {(!wooCheckoutUrl || wooItems.length > 0) && <div className="cart-checkout-action">
+          <Button block disabled={wooPending} onClick={() => {
             setOpen(false)
             window.location.hash = '#finalizar-compra'
           }}>Finalizar compra</Button>
-        </div>
-        {items.length > 0 && <div className="cart-summary"><p>{wooItems.length ? 'Subtotal de la selección local' : 'Subtotal'} <strong>{formatPEN(total)}</strong></p><p>Entrega y disponibilidad por confirmar.</p><Button block href={whatsapp} external>Consultar mi selección por WhatsApp</Button><p>Vista local. El pago en línea se habilitará al conectar el checkout de la tienda.</p></div>}
-        {wooCart && wooItems.length > 0 && <div className="cart-summary">
-          <p>Subtotal simulado <strong>{formatWooCartMoney(wooCart.totals.total_items, wooCart.totals)}</strong></p>
-          <p>Total simulado <strong>{formatWooCartMoney(wooCart.totals.total_price, wooCart.totals)}</strong></p>
         </div>}
-      </> : <div className="cart-empty"><h3>Tu próximo mueble te espera.</h3><p>Explora el catálogo y guarda aquí tus favoritos para comprar.</p><Button onClick={() => void requestClose()}>Seguir explorando</Button></div>}
+        {items.length > 0 && <div className="cart-summary"><p>{wooItems.length ? 'Subtotal de la selección local' : 'Subtotal'} <strong>{formatPEN(total)}</strong></p><p>Entrega y disponibilidad por confirmar.</p><Button block href={whatsapp} external>Consultar mi selección por WhatsApp</Button><p>Esta selección se gestiona por WhatsApp.</p></div>}
+        {wooCart && wooItems.length > 0 && <div className="cart-summary">
+          <p>{wooCheckoutUrl ? 'Subtotal de WooCommerce' : 'Subtotal simulado'} <strong>{formatWooCartMoney(wooCart.totals.total_items, wooCart.totals)}</strong></p>
+          {!wooCheckoutUrl && <p>Total simulado <strong>{formatWooCartMoney(wooCart.totals.total_price, wooCart.totals)}</strong></p>}
+        </div>}
+      </> : wooCartStatus === 'loading' ? <p className="cart-summary" role="status">Cargando carrito…</p>
+        : wooCartStatus === 'error' ? null : <div className="cart-empty"><h3>Tu próximo mueble te espera.</h3><p>Explora el catálogo y guarda aquí tus favoritos para comprar.</p><Button onClick={() => void requestClose()}>Seguir explorando</Button></div>}
     </dialog>
   </>
 }
