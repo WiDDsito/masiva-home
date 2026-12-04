@@ -71,6 +71,15 @@ blockquote {
   margin: 0;
 }
 
+#root {
+  color: var(--text);
+}
+
+/* The WordPress theme declares heading colors directly on heading tags. */
+#root :where(h1, h2, h3, h4, h5, h6) {
+  color: inherit;
+}
+
 h1,
 h2,
 h3 {
