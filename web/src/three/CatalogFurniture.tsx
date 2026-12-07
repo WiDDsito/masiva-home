@@ -1,12 +1,29 @@
+import { RoundedBox } from '@react-three/drei'
 import { useMemo } from 'react'
 import { ExtrudeGeometry, Shape } from 'three'
-import { Wood } from './StudioMaterials'
+import { Fabric, Wood } from './StudioMaterials'
 
-export type Finish = 'wood' | 'darkWood' | 'ivory' | 'black' | 'gray' | 'metal'
+export type Finish = 'wood' | 'darkWood' | 'walnut' | 'wenge' | 'ivory' | 'black' | 'gray' | 'metal'
+
+const finishes: Record<Finish, { color: string; wood?: boolean }> = {
+  wood: { color: '#d1b58e', wood: true },
+  darkWood: { color: '#a98762', wood: true },
+  walnut: { color: '#70553e', wood: true },
+  wenge: { color: '#38312e', wood: true },
+  ivory: { color: '#f0ede5' },
+  black: { color: '#292925' },
+  gray: { color: '#626461' },
+  metal: { color: '#b7b8ae' },
+}
+
 export function Panel({ at, size, finish = 'wood', turn = 0 }: { at: [number, number, number]; size: [number, number, number]; finish?: Finish; turn?: number }) {
+  const { color, wood } = finishes[finish]
   return <mesh position={at} rotation-y={turn} castShadow receiveShadow>
     <boxGeometry args={size} />
-    {finish === 'wood' || finish === 'darkWood' ? <Wood color={finish === 'wood' ? '#d1b58e' : '#a98762'} /> : <meshStandardMaterial color={{ivory:'#f0ede5',black:'#292925',gray:'#626461',metal:'#b7b8ae'}[finish]} roughness={finish === 'metal' ? .26 : .48} metalness={finish === 'metal' ? .75 : .03} envMapIntensity={.65} />}
+    {wood
+      ? <Wood color={color} />
+      : <meshStandardMaterial color={color} roughness={finish === 'metal' ? .26 : .48}
+          metalness={finish === 'metal' ? .75 : .03} envMapIntensity={.65} />}
   </mesh>
 }
 function Handle({ x, y, z, length = .11, vertical = false, finish = 'black' }: { x: number; y: number; z: number; length?: number; vertical?: boolean; finish?: Finish }) {
@@ -103,5 +120,55 @@ export function Runa({ position }: FurnitureProps) {
     {Array.from({length:36},(_,i)=><Panel key={i} at={[-.362+i*.0207,1.1,.265]} size={[.011,2.08,.012]} finish="darkWood" />)}
     {[-.755,.755].map(x=><Handle key={x} x={x} y={.9} z={.283} length={.8} vertical finish="darkWood" />)}
     {[-.04,.04].map(x=><Handle key={x} x={x} y={1.05} z={.286} length={.025} finish="metal" />)}
+  </group>
+}
+
+/** Carla: two unsupported walnut shelves, each 80 × 20 × 4 cm. */
+export function FloatingShelves({ position }: FurnitureProps) {
+  return <group position={position}>
+    {[1.35, 1.65].map(y => <Panel key={y} at={[0, y, 0]} size={[.8, .04, .2]} finish="walnut" />)}
+    <Panel at={[.16, 1.382, .012]} size={[.27, .024, .147]} finish="black" turn={.08} />
+    <Panel at={[.15, 1.408, .009]} size={[.24, .028, .14]} finish="ivory" turn={-.055} />
+    <Panel at={[-.17, 1.683, .006]} size={[.25, .026, .145]} finish="ivory" turn={.04} />
+    <mesh position={[.02, 1.704, .028]} castShadow>
+      <cylinderGeometry args={[.037, .036, .068, 16]} />
+      <meshStandardMaterial color="#e6ded0" roughness={.82} />
+    </mesh>
+    <mesh position={[.25, 1.733, .015]} castShadow>
+      <cylinderGeometry args={[.036, .041, .126, 16]} />
+      <meshStandardMaterial color="#242321" roughness={.78} />
+    </mesh>
+    {[-.035, 0, .035].map((offset, index) => (
+      <mesh key={offset} position={[.25 + offset / 2, 1.845, .015]} rotation-z={offset * 7}>
+        <cylinderGeometry args={[.0018, .0018, .13 + index * .012, 5]} />
+        <meshStandardMaterial color="#87735c" roughness={.9} />
+      </mesh>
+    ))}
+  </group>
+}
+
+/** Anastacio: 62 × 180 × 22 cm, with lower clearance for the toilet. */
+export function BathRack({ position }: FurnitureProps) {
+  return <group position={position}>
+    {[-.3, .3].map(x => <Panel key={x} at={[x, .9, 0]} size={[.02, 1.8, .22]} finish="wenge" />)}
+    <Panel at={[0, .22, -.099]} size={[.58, .07, .022]} finish="wenge" />
+    <Panel at={[0, 1.34, -.099]} size={[.58, .92, .022]} finish="wenge" />
+    {[.89, 1.245, 1.52, 1.79].map(y => <Panel key={y} at={[0, y, 0]} size={[.58, .02, .22]} finish="wenge" />)}
+    <Panel at={[0, 1.753, .098]} size={[.58, .074, .022]} finish="wenge" />
+    {[-.145, .145].map(x => (
+      <group key={x}>
+        <Panel at={[x, 1.07, .101]} size={[.284, .34, .018]} finish="wenge" />
+        <Handle x={Math.sign(x) * .04} y={1.07} z={.119} length={.21} vertical finish="metal" />
+      </group>
+    ))}
+    <RoundedBox position={[0, 1.293, .004]} args={[.27, .076, .143]} radius={.014} smoothness={2} castShadow>
+      <meshStandardMaterial color="#a58b69" roughness={.94} />
+    </RoundedBox>
+    {[-.136, .136].map(x => [0, 1, 2].map(index => (
+      <RoundedBox key={`${x}:${index}`} position={[x, 1.55 + index * .031, .004]}
+        args={[.198, .03, .145]} radius={.013} smoothness={2} castShadow>
+        <Fabric color={index === 1 ? '#d8d4c8' : '#f0eee6'} />
+      </RoundedBox>
+    )))}
   </group>
 }
