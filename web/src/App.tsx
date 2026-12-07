@@ -14,6 +14,8 @@ import { Hero } from './blocks/Hero'
 import { Services } from './blocks/Services'
 import { Shop } from './blocks/Shop'
 import { Showroom, ShowroomTour } from './blocks/Showroom'
+import { catalogHrefFor } from './lib/catalogRoute'
+import { takeVariationPreset } from './content/wooVariations'
 import { useScrollAnimations } from './lib/useScrollAnimations'
 
 function isCatalogHash(hash: string) {
@@ -32,7 +34,6 @@ function catalogParams(hash: string) {
   const params = new URLSearchParams(query.startsWith('?') ? query.slice(1) : '')
   return {
     focusSearch: params.has('buscar'),
-    category: params.get('categoria') ?? 'all',
   }
 }
 
@@ -41,12 +42,14 @@ export function App() {
   const catalogTransition = useRef<'showroom-catalog' | undefined>(undefined)
   const isCatalog = isCatalogHash(hash)
   const page = pageFor(hash)
-  const [productId = '', catalogQuery = ''] = page === 'product' ? hash.slice('#producto/'.length).split('?', 2) : []
+  const [productId = '', productQuery = ''] = page === 'product' ? hash.slice('#producto/'.length).split('?', 2) : []
   const numericId = Number(productId)
   const wooProductId = /^[1-9]\d*$/.test(productId) && Number.isSafeInteger(numericId) ? numericId : null
-  const catalogHref = catalogQuery ? `#catalogo?${catalogQuery}` : '#catalogo'
+  const returnParams = new URLSearchParams(productQuery)
+  const variationPreset = takeVariationPreset(returnParams)
+  const catalogHref = returnParams.size ? `#catalogo?${returnParams}` : '#catalogo'
   const helpTopic = page === 'help' ? new URLSearchParams(hash.split('?')[1]).get('tema') ?? 'preguntas' : ''
-  const params = isCatalog ? catalogParams(hash) : { focusSearch: false, category: 'all' }
+  const params = isCatalog ? catalogParams(hash) : { focusSearch: false }
   useScrollAnimations(page !== 'home', page === 'showroom')
 
   useEffect(() => {
@@ -111,7 +114,7 @@ export function App() {
         }
       }} onCatalogNavigate={id => {
         catalogTransition.current = id === 'all' ? 'showroom-catalog' : undefined
-        window.location.hash = id === 'all' ? '#catalogo' : `#catalogo?categoria=${id}`
+        window.location.hash = catalogHrefFor(id)
       }} />}
 
       <main id="contenido" tabIndex={-1} className={page === 'home' ? 'page-view home-page' : 'page-view'} onClickCapture={event => {
@@ -120,9 +123,9 @@ export function App() {
         catalogTransition.current = link?.closest('#showroom, #tienda .shop__catalog-link, #servicios .services__actions') ? 'showroom-catalog' : undefined
       }}>
         {isCatalog ? (
-          <Catalog key={params.category} focusSearch={params.focusSearch} initialCategory={params.category} />
+          <Catalog focusSearch={params.focusSearch} />
         ) : page === 'product' ? (
-          <WooProductDetails key={productId} id={wooProductId} catalogHref={catalogHref} />
+          <WooProductDetails key={hash} id={wooProductId} catalogHref={catalogHref} variationPreset={variationPreset} />
         ) : page === 'checkout' ? <Checkout /> : page === 'help' ? <Help topic={helpTopic} /> : (
           <>
             <Hero />
