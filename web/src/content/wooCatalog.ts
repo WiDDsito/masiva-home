@@ -1,4 +1,4 @@
-import { catalogFilterCategories } from './catalogFilters'
+import { catalogFilterCategories, productFamilies } from './catalogFilters'
 import { purchaseRules } from '../lib/wooCart'
 import type { WooPurchaseSource } from '../lib/wooCart'
 import { variationGroup, variationValues } from './wooVariations'
@@ -15,6 +15,7 @@ interface WooProduct extends WooPurchaseSource {
   id: number
   name: string
   parent?: number
+  categories?: WooCategory[]
   attributes?: WooAttribute[]
   variations?: WooVariationDefinition[]
   images?: WooImage[]
@@ -28,7 +29,8 @@ interface WooProduct extends WooPurchaseSource {
   }
 }
 
-interface WooCategory {
+export interface WooCategory {
+  count?: number
   id: number
   name: string
   slug: string
@@ -43,11 +45,16 @@ const categoryAliases: Record<string, string> = {
   'casas-mascotas': 'pet-house',
 }
 
+function matchCategory(filter: { id: string; name: string }, categories: WooCategory[]) {
+  return categories.find(category => category.slug === (categoryAliases[filter.id] ?? filter.id))
+    ?? categories.find(category => normalizeCategory(category.name) === normalizeCategory(filter.name))
+}
+
 function normalizeCategory(name: string) {
   return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
 }
 
-let cachedCategoryFilters: Map<string, number> | undefined
+let cachedCategoryFilters: Map<string, WooCategory> | undefined
 
 export async function loadWooCategoryFilters(signal: AbortSignal) {
   if (cachedCategoryFilters) return cachedCategoryFilters
@@ -67,12 +74,11 @@ export async function loadWooCategoryFilters(signal: AbortSignal) {
     } else if (rows.length < pageSize) break
   }
   const categories = [...byId.values()]
-  const filters = new Map<string, number>()
+  const filters = new Map<string, WooCategory>()
 
   for (const filter of catalogFilterCategories) {
-    const term = categories.find(category => category.slug === (categoryAliases[filter.id] ?? filter.id))
-      ?? categories.find(category => normalizeCategory(category.name) === normalizeCategory(filter.name))
-    if (term) filters.set(filter.id, term.id)
+    const term = matchCategory(filter, categories)
+    if (term) filters.set(filter.id, term)
   }
 
   cachedCategoryFilters = filters
@@ -132,13 +138,20 @@ function productAvailability(product: WooProduct) {
 }
 
 function toCatalogCard(product: WooProduct) {
+  const group = variationGroup(product.attributes ?? [], product.variations ?? [])
+  const variantGroup = group.axes.length && group.axes.every(axis => axis.terms.length) && group.definitions.size
+    ? group
+    : undefined
   return {
     id: product.id,
     name: product.name,
-    image: catalogImage(product.images?.[0], product.name),
-    priceLabel: productPrice(product),
+    photos: productPhotos(product),
+    variantGroup,
+    priceLabel: productPrice(product, true),
   }
 }
+
+export type WooCatalogEntry = ReturnType<typeof toCatalogCard>
 
 export async function loadWooProducts(query: string, signal: AbortSignal) {
   const response = await fetch(`${productsEndpoint}?${query}`, { signal, credentials: 'omit' })
@@ -185,6 +198,7 @@ export async function loadWooProduct(id: number, signal: AbortSignal) {
       ? variationGroup(product.attributes ?? [], product.variations ?? [])
       : undefined,
     priceLabel: productPrice(product, true),
+    categories: productFamilies.filter(filter => matchCategory(filter, product.categories ?? [])).map(filter => filter.id),
     availability: productAvailability(product),
     purchase: purchaseRules(product),
   }
@@ -232,4 +246,36 @@ export async function loadWooVariations(parent: number, group: VariationGroup, s
   }
   if (variants.size !== total) throw new Error('La lista de variantes de WooCommerce está incompleta')
   return variants
+}
+
+export interface WooVariationDetail {
+  id: number
+  parent: number
+  photo?: { src: string; alt: string }
+  priceLabel: string
+}
+
+const variationDetails = new Map<number, Promise<WooVariationDetail>>()
+
+export async function loadWooVariationDetail(id: number, signal: AbortSignal) {
+  signal.throwIfAborted()
+  let pending = variationDetails.get(id)
+  if (!pending) {
+    // One reader cancelling should not interrupt another card reading the same response.
+    pending = fetch(`${productsEndpoint}/${id}`, { credentials: 'omit' }).then(async response => {
+      if (!response.ok) throw new Error(`WooCommerce respondió con HTTP ${response.status}`)
+      const variant: WooProduct | null = await response.json()
+      if (variant?.id !== id || variant.type !== 'variation' || !variant.parent || !Number.isSafeInteger(variant.parent)) {
+        throw new Error('WooCommerce devolvió una variante inválida')
+      }
+      return { id, parent: variant.parent, photo: productPhotos(variant)[0], priceLabel: productPrice(variant) }
+    }).catch(error => {
+      variationDetails.delete(id)
+      throw error
+    })
+    variationDetails.set(id, pending)
+  }
+  const detail = await pending
+  signal.throwIfAborted()
+  return detail
 }

@@ -43,10 +43,3 @@ export function catalogFinishes(product: DemoProduct): CatalogFinish[] {
   finishesCache.set(product, finishes)
   return finishes
 }
-
-export const catalogGroups = [
-  { name: 'Almacenaje', ids: ['aparadores','archivadores','armarios','comodas-cajoneras','estantes','libreros','muebles-bar','repisas','reposteros'] },
-  { name: 'Mesas y sillas', ids: ['mesas-de-centro','mesas-de-tv','mesas-auxiliares','mesas-de-comedor','juegos-de-comedor','mesas-consola','escritorios','sillas','bancos-de-bar','carpetas-pupitres'] },
-  { name: 'Dormitorio', ids: ['roperos','soportes-de-cama','cabeceras','veladores','tocadores','zapateras','baules'] },
-  { name: 'Complementos', ids: ['counters-recibidores','percheros','muebles-de-bano','casas-mascotas','maceteros'] },
-]

@@ -44,3 +44,27 @@ export const productFamilyById: Record<string,string> = {
   aira:'aparadores', arden:'aparadores', arian:'aparadores', ars:'aparadores', bruyne:'aparadores',
   capra:'aparadores', cedric:'aparadores',
 }
+
+export type CatalogGroupId = 'almacenaje' | 'mesas-y-sillas' | 'dormitorio' | 'complementos'
+
+interface CatalogGroup {
+  id: CatalogGroupId
+  name: string
+  ids: readonly string[]
+}
+
+export const catalogGroups: readonly CatalogGroup[] = [
+  { id: 'almacenaje', name: 'Almacenaje', ids: ['aparadores','archivadores','armarios','comodas-cajoneras','estantes','libreros','muebles-bar','repisas','reposteros'] },
+  { id: 'mesas-y-sillas', name: 'Mesas y sillas', ids: ['mesas-de-centro','mesas-de-tv','mesas-auxiliares','mesas-de-comedor','juegos-de-comedor','mesas-consola','escritorios','sillas','bancos-de-bar','carpetas-pupitres'] },
+  { id: 'dormitorio', name: 'Dormitorio', ids: ['roperos','soportes-de-cama','cabeceras','veladores','tocadores','zapateras','baules'] },
+  { id: 'complementos', name: 'Complementos', ids: ['counters-recibidores','percheros','muebles-de-bano','casas-mascotas','maceteros'] },
+]
+
+export function catalogGroupFor(category: string) {
+  return catalogGroups.find(group => group.id === category || group.ids.includes(category))
+}
+
+export function catalogCategoryLabel(category: string) {
+  return catalogGroups.find(group => group.id === category)?.name
+    ?? catalogFilterCategories.find(item => item.id === category)?.name
+}

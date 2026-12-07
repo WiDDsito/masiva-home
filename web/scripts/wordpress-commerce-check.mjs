@@ -23,7 +23,7 @@ try {
   for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
     await page.addInitScript(() => {
-      window.MASIVA_FRONT = { checkoutUrl: '/finalizar-compra/', restNonce: 'test-rest-nonce' }
+      window.MASIVA_FRONT = { cartUrl: '/carrito/', checkoutUrl: '/finalizar-compra/', restNonce: 'test-rest-nonce' }
       localStorage.setItem('mh-theme', 'dark')
     })
     await page.route(base + '**', async route => {
@@ -40,7 +40,7 @@ try {
       const url = new URL(route.request().url())
       if (url.pathname.endsWith('/categories')) return route.fulfill({ json: [] })
       const id = Number(url.pathname.split('/').at(-1))
-      if (id) return route.fulfill({ json: [escanor, emma, arian].find(product => product.id === id) })
+      if (id) return route.fulfill({ json: [escanor, emma, arian, variant].find(product => product.id === id) })
       if (url.searchParams.get('include') === '8392,8404') return route.fulfill({ json: [escanor, emma] })
       const rows = url.searchParams.has('parent') ? [variant] : [arian, emma]
       return route.fulfill({ json: rows, headers: { 'X-WP-Total': String(rows.length), 'X-WP-TotalPages': '1' } })
@@ -73,8 +73,8 @@ try {
         headers: { 'Set-Cookie': 'wp_woocommerce_session_test=checkout-session; Path=/; SameSite=Lax' },
       })
     })
-    await page.route('**/finalizar-compra/', route => {
-      assert.match(route.request().headers().cookie, /wp_woocommerce_session_test=checkout-session/)
+    await page.route('**/finalizar-compra/', async route => {
+      assert.match(await route.request().headerValue('cookie') ?? '', /wp_woocommerce_session_test=checkout-session/)
       return route.fulfill({ contentType: 'text/html', body: '<h1>Checkout nativo de prueba</h1>' })
     })
 
@@ -101,11 +101,14 @@ try {
     await page.goto(base + '#catalogo')
     const productCard = page.getByRole('link', { name: 'Ver producto: Aparador Arian' })
     await productCard.waitFor()
-    for (const heading of [page.getByRole('heading', { name: 'Todos los muebles' }), productCard.getByRole('heading')]) {
+    for (const heading of [page.getByRole('heading', { name: 'Todos los muebles' }), page.getByRole('heading', { name: arian.name, exact: true })]) {
       assert.equal(await heading.evaluate(node => getComputedStyle(node).color), 'rgb(245, 243, 239)')
     }
+    const arianCard = page.locator('.catalog-card').filter({ has: page.getByRole('heading', { name: arian.name, exact: true }) })
+    await arianCard.getByRole('combobox', { name: 'Color' }).selectOption('blanco-y-dorado')
     await productCard.click()
-    await page.getByRole('combobox', { name: 'Color' }).selectOption('blanco-y-dorado')
+    await page.locator('[data-variation-id="8463"]').waitFor()
+    assert.equal(await page.getByRole('combobox', { name: 'Color' }).inputValue(), choice.value)
     await page.getByRole('button', { name: 'Añadir al carrito', exact: true }).click()
     await cart.getByText('Aparador Arian', { exact: true }).waitFor()
     assert.deepEqual(added, [
