@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useCallback, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Button } from '../components/Button'
+import { Magnetic } from '../components/Magnetic'
 import { SplitText } from '../components/SplitText'
 import { firstStreetNode, showroomCatalogHref, showroomPieces, streetNodes } from '../content/showroom'
 import type { StreetNodeId } from '../content/showroom'
@@ -14,14 +14,18 @@ class ShowroomBoundary extends Component<{ children: ReactNode; onUnavailable: (
   render() { return this.state.failed ? null : this.props.children }
 }
 
-export function Showroom() {
+export function Showroom({ onEnter }: { onEnter: () => void }) {
   return (
     <section className="showroom on-dark" id="showroom" aria-labelledby="showroom-title">
       <div className="container showroom__intro">
         <h2 id="showroom-title"><SplitText text="Dale espacio a tus ideas." /></h2>
         <p>Explora la sala, el comedor, el dormitorio y el baño a tu ritmo.</p>
         <div className="showroom__actions">
-          <Button href="#recorrido-3d">Entrar al showroom 3D</Button>
+          <Magnetic><a className="btn btn--primary" href="#recorrido-3d" onClick={event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            event.preventDefault()
+            onEnter()
+          }}>Entrar al showroom 3D</a></Magnetic>
           <a className="link" href="#catalogo">Explorar el catálogo</a>
         </div>
       </div>
@@ -29,7 +33,7 @@ export function Showroom() {
   )
 }
 
-export function ShowroomTour() {
+export function ShowroomTour({ onExit }: { onExit: () => void }) {
   const [nodeId, setNodeId] = useState<StreetNodeId>(firstStreetNode)
   const [unavailable, setUnavailable] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
@@ -46,7 +50,10 @@ export function ShowroomTour() {
   return (
     <main id="contenido" tabIndex={-1} className="page-view showroom-tour on-dark"
       aria-label="Recorrido 3D" onKeyDown={event => {
-        if (event.key === 'Escape') window.location.hash = '#showroom'
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          onExit()
+        }
       }}>
       <div className="showroom-tour__stage" id="recorrido-3d" ref={stage}>
         {unavailable ? (
@@ -67,7 +74,11 @@ export function ShowroomTour() {
         )}
       </div>
       <div className="showroom-tour__footer">
-        <a className="link" href="#showroom">Salir del recorrido</a>
+        <a className="link" href="#showroom" onClick={event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          onExit()
+        }}>Salir del recorrido</a>
         {!unavailable && <details className="showroom-tour__access">
           <summary>Controles del recorrido</summary>
           <p>Arrastra para girar, acerca con la rueda o pellizcando y pulsa los anillos para avanzar. Con teclado, usa las flechas para mirar y + o − para el zoom.</p>
