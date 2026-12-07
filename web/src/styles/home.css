@@ -78,6 +78,34 @@
 .home-page .contact__list { margin-top: var(--space-5); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .home-page .contact__value { margin: 0; overflow-wrap: anywhere; }
 
+.contact__social-label {
+  margin: var(--space-5) 0 0;
+}
+
+.contact__socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin: .5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact__social-link {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.contact__social-link:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+}
+
 .contact__form {
   display: grid;
   gap: var(--space-4);
