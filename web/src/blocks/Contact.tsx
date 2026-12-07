@@ -10,6 +10,30 @@ import oechsle from '../../assets/retail/oechsle.webp'
 import plazaVea from '../../assets/retail/plaza-vea.jpg'
 import carsa from '../../assets/retail/carsa.webp'
 
+const socialLinks = [
+  {
+    name: 'TikTok',
+    href: 'https://www.tiktok.com/@masivahome',
+    icon: <path fill="currentColor" d="M19.6 6.7a5 5 0 0 1-3.8-4.2V2h-3.5v13.7a2.9 2.9 0 1 1-2-2.8V9.4a6.4 6.4 0 1 0 5.5 6.3V8.8a8.5 8.5 0 0 0 5 1.6V7c-.4 0-.8-.1-1.2-.3Z" />,
+  },
+  {
+    name: 'Facebook',
+    href: 'https://www.facebook.com/profile.php?id=61584642115201',
+    icon: <path fill="currentColor" d="M14 22v-9h3l.5-3.5H14V7.3c0-1 .3-1.8 1.8-1.8h1.9V2.4a24 24 0 0 0-2.8-.2c-2.8 0-4.7 1.7-4.7 4.8v2.5H7V13h3.2v9H14Z" />,
+  },
+  {
+    name: 'Instagram',
+    href: 'https://www.instagram.com/masiva_home/',
+    icon: (
+      <>
+        <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" strokeWidth="2" />
+        <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+        <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" />
+      </>
+    ),
+  },
+]
+
 const plazaVeaUrl = 'https://www.plazavea.com.pe/search/?_query=masiva%20home'
 const retailers = [
   { name: 'Falabella', image: falabella, href: 'https://www.falabella.com.pe/falabella-pe/seller/MASIVA%20HOME' },
@@ -51,6 +75,18 @@ export function Contact() {
               <div className="contact__item"><dt className="contact__label">Ubicación</dt><dd className="contact__value">{contact.city}</dd></div>
               <div className="contact__item"><dt className="contact__label">Horario de atención</dt><dd className="contact__value">Lunes a sábado, de 9:00 a. m. a 6:00 p. m.</dd></div>
             </dl>
+            <p className="contact__label contact__social-label" id="contacto-sociales">Nuestra redes sociales</p>
+            <ul className="contact__socials" aria-labelledby="contacto-sociales" role="list">
+              {socialLinks.map(({ name, href, icon }) => (
+                <li key={name}>
+                  <a className="contact__social-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={name}>
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+                      {icon}
+                    </svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <form className="contact__form" aria-labelledby="contacto-form-title" aria-describedby="contacto-form-help" onSubmit={prepareMessage} onChange={() => setDraft('')}>
