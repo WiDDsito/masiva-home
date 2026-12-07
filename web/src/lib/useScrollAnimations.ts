@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 
 /** CSS owns the hero entrance; optional libraries add scroll motion after loading. */
-export function useScrollAnimations(catalogView = false) {
+export function useScrollAnimations(catalogView = false, suspended = false) {
   useEffect(() => {
+    if (suspended) return
     let cancelled = false
     let dispose: (() => void) | undefined
     void (async () => {
@@ -33,10 +34,6 @@ export function useScrollAnimations(catalogView = false) {
           gsap.utils.toArray<HTMLElement>('.category .photo').forEach(photo => {
             gsap.fromTo(photo, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: .9, ease: 'power3.inOut', scrollTrigger: { trigger: photo, start: 'top 95%', once: true } })
           })
-          if (!catalogView) {
-            gsap.fromTo('.showroom__stage', { opacity: .65, scale: .97 }, { opacity: 1, scale: 1, ease: 'none', scrollTrigger: { trigger: '.showroom__stage', start: 'top bottom', end: 'top 35%', scrub: .4 } })
-            gsap.to('.showroom__stage', { opacity: .7, y: -24, ease: 'none', scrollTrigger: { trigger: '.showroom', start: 'bottom 35%', end: 'bottom top', scrub: .4 } })
-          }
           return () => { if (lenis) { gsap.ticker.remove(raf); lenis.destroy() } }
         })
         dispose = () => media.revert()
@@ -44,5 +41,5 @@ export function useScrollAnimations(catalogView = false) {
       } catch { /* Native scrolling and visible content remain available. */ }
     })()
     return () => { cancelled = true; dispose?.() }
-  }, [catalogView])
+  }, [catalogView, suspended])
 }

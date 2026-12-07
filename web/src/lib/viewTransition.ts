@@ -36,11 +36,11 @@ export function transitionView(update: () => void, afterUpdate?: () => void, var
         await prepareCataloguePhotos()
         if (request !== revision || window.location.href !== destination) { exit.cancel(); return }
         exit.cancel()
-        fallback = content.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' })
+        fallback = document.querySelector('.page-view')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' })
       })
     }
     commit()
-    fallback = content?.animate([
+    fallback = document.querySelector('.page-view')?.animate([
       { opacity: 0, transform: 'translateY(12px)' },
       { opacity: 1, transform: 'none' },
     ], { duration: 280, easing: 'ease-out' })

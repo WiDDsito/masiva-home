@@ -1,107 +1,238 @@
-import { showroomCamera, showroomCenter } from '../lib/showroomCamera'
-import { useReducedMotion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { CameraControls, Environment, Lightformer } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer, OrbitControls } from '@react-three/drei'
-import { Color, Vector3 } from 'three'
-import type { Group } from 'three'
-import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import { rooms } from '../content/showroom'
-import type { RoomId } from '../content/showroom'
+import { useReducedMotion } from 'motion/react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
+import {
+  eyeHeight, firstStreetNode, roomDoorways, roomOffsets, streetNodes,
+} from '../content/showroom'
+import type { RoomId, StreetNode } from '../content/showroom'
 import { RoomContents } from './RoomContents'
-import { ShowroomHotspots } from './ShowroomHotspots'
+import { ShowroomNodes } from './ShowroomNodes'
 import type { ShowroomProps } from './Showroom3D'
 
-function MorphingRoom({ room, active, onSelect, zoom }: Pick<ShowroomProps, 'room' | 'active' | 'onSelect' | 'zoom'>) {
-  const group = useRef<Group>(null)
-  const [displayed, setDisplayed] = useState<RoomId>(room)
-  const progress = useRef(1)
-  const scale = useRef(zoom)
-  const invalidate = useThree(state => state.invalidate)
-  const reduced = useReducedMotion()
-  useEffect(() => { invalidate() }, [room, zoom, reduced, invalidate])
-  useFrame((_, rawDelta) => {
-    if (reduced) {
-      if (displayed !== room) { setDisplayed(room); invalidate() }
-      progress.current = 1
-      scale.current = zoom
-      if (group.current) { group.current.scale.setScalar(zoom); group.current.position.y = 0; group.current.rotation.y = 0 }
-      return
-    }
-    const delta = Math.min(rawDelta, .05)
-    const leaving = displayed !== room
-    const target = leaving ? 0 : 1
-    progress.current = reduced ? target : progress.current + (target - progress.current) * Math.min(delta * 11, 1)
-    scale.current = reduced ? zoom : scale.current + (zoom - scale.current) * Math.min(delta * 12, 1)
-    if (leaving && progress.current < .015) { setDisplayed(room); progress.current = 0 }
-    if (group.current) {
-      group.current.scale.setScalar(Math.max(.001, (.88 + .12 * progress.current) * scale.current))
-      group.current.position.y = (1 - progress.current) * -1.8
-      group.current.rotation.y = (1 - progress.current) * -.18
-    }
-    if (Math.abs(progress.current - 1) > .001 || leaving || Math.abs(scale.current - zoom) > .001) invalidate()
-  })
-  return <group ref={group}><RoomContents room={displayed} onProductSelect={displayed === room ? onSelect : undefined} />{displayed === room && <ShowroomHotspots room={displayed} active={active} onSelect={onSelect} />}</group>
+const roomIds = Object.keys(roomOffsets) as RoomId[]
+const minFov = 35
+const maxFov = 65
+const maxPitch = MathUtils.degToRad(84)
+const rotationSpeed = -.5
+const focalDistance = .1
+const travelSeconds = .72
+
+type Pose = { x: number; z: number; yaw: number; pitch: number }
+type Pointer = { x: number; y: number }
+
+function poseAt(node: StreetNode): Pose {
+  const [x, y, z] = node.position
+  const [lookX, lookY, lookZ] = node.initialLookAt
+  const dx = lookX - x
+  const dz = lookZ - z
+  return {
+    x, z,
+    yaw: Math.atan2(dx, -dz),
+    pitch: Math.atan2(lookY - y, Math.hypot(dx, dz)),
+  }
 }
 
-export function ShowroomScene({ room, active, onSelect, running, rotate, reset, zoom, pan }: ShowroomProps) {
-  const reduced = useReducedMotion()
-  const controls = useRef<OrbitControlsImpl>(null)
-  const { camera, invalidate, scene, size, gl } = useThree()
-  const travelling = useRef(true)
-  const target = useRef(new Vector3())
-  const lookAt = useRef(new Vector3(0, .5, 0))
-  const background = useRef(new Color(rooms[room].background))
-  const selectionZoom = active ? 1.07 : 1
+function span(pointers: Map<number, Pointer>) {
+  const [first, second] = pointers.values()
+  return first && second ? Math.hypot(first.x - second.x, first.y - second.y) : 0
+}
 
-  useEffect(() => { invalidate() }, [selectionZoom, reduced, invalidate])
-  useEffect(() => {
-    const pose = showroomCamera(room, size.width / size.height)
-    target.current.fromArray(pose.position)
-    lookAt.current.fromArray(pose.target)
-    background.current.set(rooms[room].background)
-    travelling.current = true
-    gl.domElement.dataset.cameraMoving = 'true'
+export function ShowroomScene({ nodeId, onMove, onSelect }: Omit<ShowroomProps, 'onUnavailable'>) {
+  const reducedMotion = useReducedMotion()
+  const controls = useRef<CameraControls>(null)
+  const pose = useRef(poseAt(streetNodes[firstStreetNode]))
+  const travel = useRef<{ from: Pose; to: Pose; elapsed: number }>()
+  const previousNode = useRef<ShowroomProps['nodeId']>()
+  const targetFov = useRef(60)
+  const focalPoint = useRef(new Vector3())
+  const appliedPose = useRef<Pose>()
+  const { camera, gl, invalidate } = useThree()
+  const canvas = gl.domElement
+
+  useLayoutEffect(() => {
+    gl.shadowMap.needsUpdate = true
     invalidate()
-  }, [room, reset, size.width, size.height, invalidate, gl])
-  useFrame((_, rawDelta) => {
-    const amount = reduced ? 1 : 1 - Math.exp(-Math.min(rawDelta, .05) * 7)
-    const zoomDifference = selectionZoom - camera.zoom
-    if (zoomDifference !== 0) {
-      camera.zoom = reduced || Math.abs(zoomDifference) < .001
-        ? selectionZoom
-        : camera.zoom + zoomDifference * amount
-      camera.updateProjectionMatrix()
+  }, [gl, invalidate])
+
+  useLayoutEffect(() => {
+    if (previousNode.current === nodeId && !(reducedMotion && travel.current)) return
+    const next = poseAt(streetNodes[nodeId])
+    const from = pose.current
+    if (!previousNode.current || reducedMotion) {
+      pose.current = next
+      travel.current = undefined
+    } else {
+      // Take the shorter turn across the ±π boundary.
+      next.yaw = from.yaw + Math.atan2(Math.sin(next.yaw - from.yaw), Math.cos(next.yaw - from.yaw))
+      travel.current = { from: { ...from }, to: next, elapsed: 0 }
+    }
+    previousNode.current = nodeId
+    canvas.dataset.node = nodeId
+    canvas.dataset.cameraMoving = String(Boolean(travel.current))
+    invalidate()
+  }, [nodeId, reducedMotion, canvas, invalidate])
+
+  useEffect(() => {
+    const pointers = new Map<number, Pointer>()
+    let start: Pointer | undefined
+    let dragged = false
+
+    const zoom = (amount: number) => {
+      targetFov.current = MathUtils.clamp(targetFov.current + amount, minFov, maxFov)
       invalidate()
     }
-
-    if (!travelling.current) return
-    camera.position.lerp(target.current, amount)
-    if (scene.background instanceof Color) scene.background.lerp(background.current, amount)
-    if (controls.current) controls.current.target.lerp(lookAt.current, amount)
-    if (camera.position.distanceTo(target.current) < .003 && (!controls.current || controls.current.target.distanceTo(lookAt.current) < .003)) {
-      travelling.current = false
-      gl.domElement.dataset.cameraMoving = 'false'
-      gl.domElement.dataset.cameraDistance = camera.position.distanceTo(controls.current?.target ?? lookAt.current).toFixed(4)
+    const look = (yaw: number, pitch: number) => {
+      if (travel.current) return
+      pose.current.yaw += yaw
+      pose.current.pitch = MathUtils.clamp(pose.current.pitch + pitch, -maxPitch, maxPitch)
+      invalidate()
     }
-    else invalidate()
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0) return
+      const point = { x: event.clientX, y: event.clientY }
+      if (!pointers.size) {
+        start = point
+        dragged = Boolean(travel.current)
+      } else {
+        dragged = true
+      }
+      pointers.set(event.pointerId, point)
+      canvas.setPointerCapture(event.pointerId)
+    }
+    const onPointerMove = (event: PointerEvent) => {
+      const point = pointers.get(event.pointerId)
+      if (!point) return
+      const dx = event.clientX - point.x
+      const dy = event.clientY - point.y
+      const before = span(pointers)
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      if (pointers.size > 1) {
+        const after = span(pointers)
+        if (before > 0 && after > 0) zoom(-Math.log(after / before) * 44)
+        return
+      }
+      if (!dragged && start && Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 4) return
+      dragged = true
+      const radiansPerPixel = 2 * Math.PI * rotationSpeed / Math.min(canvas.clientWidth, canvas.clientHeight)
+      look(dx * radiansPerPixel, -dy * radiansPerPixel)
+    }
+    const onPointerEnd = (event: PointerEvent) => {
+      if (event.type === 'pointercancel') dragged = true
+      pointers.delete(event.pointerId)
+    }
+    const onClick = (event: MouseEvent) => {
+      if (dragged || travel.current) event.stopPropagation()
+    }
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1
+      zoom(event.deltaY * unit * .045)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      const turn = MathUtils.degToRad(12)
+      switch (event.key) {
+        case 'ArrowLeft': look(-turn, 0); break
+        case 'ArrowRight': look(turn, 0); break
+        case 'ArrowUp': look(0, turn); break
+        case 'ArrowDown': look(0, -turn); break
+        case '+': case '=': zoom(-4); break
+        case '-': case '−': zoom(4); break
+        default: return
+      }
+      event.preventDefault()
+    }
+
+    canvas.addEventListener('pointerdown', onPointerDown)
+    canvas.addEventListener('pointermove', onPointerMove)
+    canvas.addEventListener('pointerup', onPointerEnd)
+    canvas.addEventListener('pointercancel', onPointerEnd)
+    canvas.addEventListener('lostpointercapture', onPointerEnd)
+    canvas.addEventListener('click', onClick, true)
+    canvas.addEventListener('wheel', onWheel, { passive: false })
+    canvas.addEventListener('keydown', onKeyDown)
+    return () => {
+      canvas.removeEventListener('pointerdown', onPointerDown)
+      canvas.removeEventListener('pointermove', onPointerMove)
+      canvas.removeEventListener('pointerup', onPointerEnd)
+      canvas.removeEventListener('pointercancel', onPointerEnd)
+      canvas.removeEventListener('lostpointercapture', onPointerEnd)
+      canvas.removeEventListener('click', onClick, true)
+      canvas.removeEventListener('wheel', onWheel)
+      canvas.removeEventListener('keydown', onKeyDown)
+    }
+  }, [canvas, invalidate])
+
+  useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, .05)
+    const movement = travel.current
+    if (movement) {
+      movement.elapsed += delta
+      const t = MathUtils.smoothstep(movement.elapsed, 0, travelSeconds)
+      const { from, to } = movement
+      pose.current = {
+        x: MathUtils.lerp(from.x, to.x, t),
+        z: MathUtils.lerp(from.z, to.z, t),
+        yaw: MathUtils.lerp(from.yaw, to.yaw, t),
+        pitch: MathUtils.lerp(from.pitch, to.pitch, t),
+      }
+      if (t === 1) {
+        travel.current = undefined
+        canvas.dataset.cameraMoving = 'false'
+      } else invalidate()
+    }
+
+    const { x, z, yaw, pitch } = pose.current
+    const horizontal = Math.cos(pitch) * focalDistance
+    focalPoint.current.set(
+      x + Math.sin(yaw) * horizontal,
+      eyeHeight + Math.sin(pitch) * focalDistance,
+      z - Math.cos(yaw) * horizontal,
+    )
+    // Rotate the look direction, keeping the eye on the node rather than orbiting the target.
+    const control = controls.current
+    const previous = appliedPose.current
+    if (control && (!previous || x !== previous.x || z !== previous.z || yaw !== previous.yaw || pitch !== previous.pitch)) {
+      const target = focalPoint.current
+      void control.setLookAt(x, eyeHeight, z, target.x, target.y, target.z, false)
+      control.update(0)
+      appliedPose.current = { x, z, yaw, pitch }
+    }
+
+    if (camera instanceof PerspectiveCamera && camera.fov !== targetFov.current) {
+      const difference = targetFov.current - camera.fov
+      camera.fov = reducedMotion || Math.abs(difference) < .05
+        ? targetFov.current
+        : camera.fov + difference * (1 - Math.exp(-delta * 18))
+      camera.updateProjectionMatrix()
+      if (camera.fov !== targetFov.current) invalidate()
+    }
   })
+
   return <>
-    <color attach="background" args={[rooms.sala.background]} />
+    <color attach="background" args={['#b5a996']} />
     <Environment resolution={64} frames={1}>
-      <Lightformer form="rect" intensity={1.9} color="#f5f8ff" position={[-4, 3, 0]} scale={[3, 4]} target={[0, 1, 0]} />
+      <Lightformer form="rect" intensity={1.4} color="#f5f8ff" position={[-4, 3, 0]} scale={[3, 4]} target={[0, 1, 0]} />
       <Lightformer form="rect" intensity={.55} color="#fff9ec" position={[3, 4, 4]} scale={[4, 4]} target={[0, 0, 0]} />
     </Environment>
-    <ambientLight intensity={.22} />
-    <hemisphereLight args={['#edf4ff', '#b9ad99', .65]} />
-    <directionalLight position={[-3.2, 5.2, 1.8]} color="#fff8ee" intensity={2}
-      castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-4} shadow-camera-right={4}
-      shadow-camera-top={4} shadow-camera-bottom={-4} shadow-normalBias={.02} shadow-bias={-.0002} />
-    <directionalLight position={[4, 3, 3]} color="#eef4ff" intensity={.45} />
-    <mesh rotation-x={-Math.PI / 2} position={[0, -.1, 0]} receiveShadow><planeGeometry args={[200, 200]} /><meshStandardMaterial color="#e8e5df" roughness={.95} /></mesh>
-    <MorphingRoom room={room} active={active} onSelect={onSelect} zoom={zoom} />
-    <OrbitControls ref={controls} makeDefault enablePan={pan} enableZoom={false} minDistance={3} maxDistance={20}
-      minPolarAngle={.4} maxPolarAngle={1.4} autoRotate={running && rotate && !reduced} autoRotateSpeed={.8}
-      onStart={() => { travelling.current = false; gl.domElement.dataset.cameraMoving = 'false' }} enableDamping dampingFactor={.08} target={showroomCenter} />
+    <hemisphereLight args={['#fff5e6', '#c7b9a3', 1.2]} />
+    <directionalLight position={[3, 2.5, 1.8]} color="#fff8ee" intensity={1.25} castShadow
+      shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-9} shadow-camera-right={13}
+      shadow-camera-top={7} shadow-camera-bottom={-6} shadow-normalBias={.025} shadow-bias={-.0002} />
+    {roomIds.map(room => (
+      <group key={room} position={roomOffsets[room]} onClick={event => event.stopPropagation()}>
+        <pointLight position={[.25, 2.43, .15]} color={room === 'bano' ? "#edf5ff" : "#fff3df"} intensity={12} distance={7} />
+        <RoomContents room={room} openWalls={roomDoorways[room]} onProductSelect={id => {
+          if (!travel.current) onSelect(id)
+        }} />
+      </group>
+    ))}
+    <ShowroomNodes node={streetNodes[nodeId]} onMove={id => {
+      if (!travel.current) onMove(id)
+    }} />
+    <CameraControls ref={controls} enabled={false} azimuthRotateSpeed={rotationSpeed}
+      polarRotateSpeed={rotationSpeed} truckSpeed={0} dollySpeed={0} minDistance={focalDistance} />
   </>
 }

@@ -41,3 +41,22 @@ export function Contact({ at, size }: { at: [number, number, number]; size: [num
   }
   return <mesh position={at} rotation-x={-Math.PI / 2}><planeGeometry args={size} /><meshBasicMaterial map={contact} transparent depthWrite={false} /></mesh>
 }
+
+let tile: CanvasTexture | undefined
+export function CeramicFloor() {
+  if (!tile) {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 128
+    const context = canvas.getContext('2d')!
+    context.fillStyle = '#cccac4'
+    context.fillRect(0, 0, 128, 128)
+    context.fillStyle = '#eeedeb'
+    context.fillRect(1, 1, 126, 126)
+    tile = new CanvasTexture(canvas)
+    tile.wrapS = tile.wrapT = RepeatWrapping
+    tile.colorSpace = SRGBColorSpace
+    tile.anisotropy = 4
+    tile.repeat.set(8, 7)
+  }
+  return <meshStandardMaterial map={tile} roughness={.46} metalness={.04} envMapIntensity={.55} />
+}
