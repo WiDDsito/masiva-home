@@ -1,5 +1,6 @@
+import { flushSync } from 'react-dom'
 import { transitionView } from './lib/viewTransition'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Catalog } from './blocks/Catalog'
 import { Checkout } from './blocks/Checkout'
 import './styles/home.css'
@@ -58,6 +59,10 @@ export function App() {
       const nextPage = pageFor(next)
       const variant = page === 'showroom' && nextPage === 'catalog' ? 'showroom-catalog' : catalogTransition.current
       catalogTransition.current = undefined
+      if (next === '#recorrido-3d' || (page === 'showroom' && next === '#showroom')) {
+        flushSync(() => setHash(next))
+        return
+      }
       if (nextPage !== page) transitionView(() => setHash(next), () => {
         if (nextPage !== 'home') window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
       }, variant ?? (nextPage === 'help' || page === 'help' ? 'showroom-catalog' : undefined))
@@ -67,10 +72,27 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [page])
 
+  function navigateShowroom(destination: '#showroom' | '#recorrido-3d') {
+    window.history.pushState(window.history.state, '', destination)
+    flushSync(() => setHash(destination))
+  }
+
+  useLayoutEffect(() => {
+    if (hash === '#recorrido-3d') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      document.getElementById('contenido')?.focus({ preventScroll: true })
+      return
+    }
+    if (hash !== '#showroom') return
+    document.getElementById('showroom')?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    document.querySelector<HTMLAnchorElement>('a[href="#recorrido-3d"]')?.focus({ preventScroll: true })
+  }, [hash])
+
   useEffect(() => {
     document.title = page === 'showroom' ? 'Showroom 3D | Masiva Home' : page === 'checkout' ? 'Finalizar compra | Masiva Home' : isCatalog ? 'Catálogo completo | Masiva Home' : page === 'product' ? 'Ficha del producto | Masiva Home' : page === 'help' ? 'Ayuda para tu compra | Masiva Home' : 'Masiva Home — Muebles que transforman tu hogar'
     const frame = requestAnimationFrame(() => {
-      if (page === 'help' || page === 'product' || page === 'checkout' || page === 'showroom') {
+      if (page === 'showroom') return
+      if (page === 'help' || page === 'product' || page === 'checkout') {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
         document.getElementById('contenido')?.focus({ preventScroll: true })
       } else if (isCatalog) {
@@ -79,19 +101,14 @@ export function App() {
       } else {
         const destination = window.location.hash.slice(1)
         if (!destination) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-        else {
-          document.getElementById(destination)?.scrollIntoView({ block: 'start' })
-          if (destination === 'showroom') {
-            document.querySelector<HTMLAnchorElement>('a[href="#recorrido-3d"]')?.focus({ preventScroll: true })
-          }
-        }
+        else if (destination !== 'showroom') document.getElementById(destination)?.scrollIntoView({ block: 'start' })
       }
     })
     return () => cancelAnimationFrame(frame)
   }, [isCatalog, page, productId])
 
   if (page === 'showroom') {
-    return <CartProvider><ShowroomTour /></CartProvider>
+    return <CartProvider><ShowroomTour onExit={() => navigateShowroom('#showroom')} /></CartProvider>
   }
 
   return (
@@ -130,7 +147,7 @@ export function App() {
           <>
             <Hero />
             <Shop />
-            <Showroom />
+            <Showroom onEnter={() => navigateShowroom('#recorrido-3d')} />
             <Services />
             <Contact />
           </>
