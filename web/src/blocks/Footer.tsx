@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react'
-import { categories, contact } from '../content/demo'
+import { catalogGroups } from '../content/catalogFilters'
+import { catalogHrefFor } from '../lib/catalogRoute'
+import { contact } from '../content/demo'
 import { images } from '../content/images'
 
 export function Footer() {
@@ -22,9 +24,9 @@ export function Footer() {
               Tienda
             </h2>
             <ul className="footer__list">
-              {categories.filter(category => category.id !== 'almacenaje').map((category) => (
-                <li key={category.id}>
-                  <a href={`#catalogo?categoria=${category.id}`}>{category.name}</a>
+              {catalogGroups.map((group) => (
+                <li key={group.id}>
+                  <a href={catalogHrefFor(group.id)}>{group.name}</a>
                 </li>
               ))}
             </ul>
