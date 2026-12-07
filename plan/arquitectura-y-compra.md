@@ -14,4 +14,4 @@ Con una página de carrito configurada, MasivaHome ofrece el enlace nativo y uti
 
 ## Portada y showroom
 
-La portada carga directamente el video. Con movimiento reducido se mantiene en pausa. El showroom carga la escena cuando su área de visualización entra en pantalla y ofrece acceso al catálogo si el dispositivo no puede mostrar el 3D. Sus modelos son representaciones visuales. Las condiciones comerciales se consultan en la ficha del producto.
+La portada carga directamente el video. Con movimiento reducido se mantiene en pausa. El showroom carga la escena al abrir la ruta dedicada `#recorrido-3d`. La entrada y la salida posicionan el viewport de inmediato. El recorrido suspende las animaciones de desplazamiento y ofrece enlaces al catálogo si el dispositivo no puede mostrar el 3D. Sus modelos son representaciones visuales. Las condiciones comerciales se consultan en la ficha del producto.

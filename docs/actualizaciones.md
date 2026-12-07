@@ -1,5 +1,13 @@
 # Actualizaciones
 
+## 2026-12-07
+
+- El catálogo incorpora navegación por macrogrupo y subcategoría, ruta de navegación hasta la ficha y búsqueda compatible con los enlaces directos del showroom. Las tarjetas añaden galería y selección de variantes bajo demanda.
+- El showroom conecta cuatro habitaciones en ocho puntos. El baño incorpora el organizador Anastacio, lavamanos, ducha y repisa. La sala incorpora la repisa Carla. La entrada y la salida del recorrido 3D son instantáneas.
+- Se ajustó el encuadre de Tienda en escritorio. Los enlaces de Tienda del footer abren las subcategorías del grupo y adoptan el dorado de marca al pasar el cursor o recibir foco.
+- Contacto incluye enlaces a TikTok, Facebook e Instagram.
+- El comportamiento vigente está descrito en la [guía del frontend](../web/GUIA-FRONTEND.md).
+
 ## 2026-11-27
 
 - El carrito de WooCommerce reutiliza el nonce, limita cada solicitud a 15 segundos y consulta la sesión si el resultado de una modificación es incierto. El carrito y el resumen de compra permiten ajustar cantidades y eliminar líneas.
