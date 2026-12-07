@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 const browser=await chromium.launch({channel:'chrome',headless:true})
 try {
- for(const linkName of ['Explorar el catálogo','Ver catálogo completo']) for(const native of [true,false]) {
+ for(const linkName of ['Explorar el catálogo','Ver catálogo completo','Centro de mesa']) for(const native of [true,false]) {
   const page=await browser.newPage({viewport:{width:native?1440:390,height:1000},reducedMotion:'no-preference'})
   const errors=[];page.on('pageerror',e=>errors.push(e.message))
   await page.addInitScript(native=>{
@@ -19,10 +19,16 @@ try {
     return transition
    }
   },native)
-  await page.goto(process.env.URL??'http://127.0.0.1:5184/',{waitUntil:'domcontentloaded'})
-  await page.getByRole('link',{name:linkName,exact:true}).scrollIntoViewIfNeeded()
-  if(linkName==='Explorar el catálogo') await page.waitForFunction(()=>document.querySelector('canvas')?.dataset.cameraMoving==='false')
-  assert.ok(await page.evaluate(()=>scrollY>500))
+  const url=process.env.URL??'http://127.0.0.1:5184/'
+  const fromTour=linkName==='Centro de mesa'
+  await page.goto(fromTour ? new URL('#recorrido-3d',url).href : url,{waitUntil:'domcontentloaded'})
+  if(fromTour) {
+   await page.locator('canvas[data-camera-moving="false"]').waitFor()
+   await page.getByText('Controles del recorrido',{exact:true}).click()
+  } else {
+   await page.getByRole('link',{name:linkName,exact:true}).scrollIntoViewIfNeeded()
+   assert.ok(await page.evaluate(()=>scrollY>500))
+  }
   await page.getByRole('link',{name:linkName,exact:true}).click()
   await page.getByRole('heading',{name:'Catálogo de muebles',exact:true}).waitFor()
   if(native) {
@@ -41,6 +47,7 @@ try {
    assert.ok(await page.locator('.page-view').evaluate(el=>el.getAnimations().some(animation=>animation.effect.getTiming().duration>=300&&animation.effect.getKeyframes().every(frame=>!frame.transform&&!frame.clipPath))),'Sin View Transitions debe existir una entrada suave')
   }
   await page.waitForFunction(()=>!document.documentElement.dataset.viewTransition)
+  if(fromTour) await page.waitForFunction(()=>document.documentElement.classList.contains('lenis'))
   assert.equal(await page.evaluate(()=>scrollY),0)
   assert.deepEqual(errors,[])
   console.log(`PASS ${linkName}: transición ${native?'nativa':'de respaldo'}: fundido sin zoom ni deformación y catálogo desde arriba`)
