@@ -13,7 +13,7 @@ import { Help } from './blocks/Help'
 import { Hero } from './blocks/Hero'
 import { Services } from './blocks/Services'
 import { Shop } from './blocks/Shop'
-import { Showroom } from './blocks/Showroom'
+import { Showroom, ShowroomTour } from './blocks/Showroom'
 import { useScrollAnimations } from './lib/useScrollAnimations'
 
 function isCatalogHash(hash: string) {
@@ -22,6 +22,7 @@ function isCatalogHash(hash: string) {
 function pageFor(hash: string) {
   if (isCatalogHash(hash)) return 'catalog'
   if (hash.startsWith('#producto/')) return 'product'
+  if (hash === '#recorrido-3d') return 'showroom'
   if (hash === '#finalizar-compra') return 'checkout'
   return hash === '#ayuda' || hash.startsWith('#ayuda?') ? 'help' : 'home'
 }
@@ -46,13 +47,13 @@ export function App() {
   const catalogHref = catalogQuery ? `#catalogo?${catalogQuery}` : '#catalogo'
   const helpTopic = page === 'help' ? new URLSearchParams(hash.split('?')[1]).get('tema') ?? 'preguntas' : ''
   const params = isCatalog ? catalogParams(hash) : { focusSearch: false, category: 'all' }
-  useScrollAnimations(page !== 'home')
+  useScrollAnimations(page !== 'home', page === 'showroom')
 
   useEffect(() => {
     const onHashChange = () => {
       const next = window.location.hash
       const nextPage = pageFor(next)
-      const variant = catalogTransition.current
+      const variant = page === 'showroom' && nextPage === 'catalog' ? 'showroom-catalog' : catalogTransition.current
       catalogTransition.current = undefined
       if (nextPage !== page) transitionView(() => setHash(next), () => {
         if (nextPage !== 'home') window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
@@ -64,9 +65,9 @@ export function App() {
   }, [page])
 
   useEffect(() => {
-    document.title = page === 'checkout' ? 'Finalizar compra | Masiva Home' : isCatalog ? 'Catálogo completo | Masiva Home' : page === 'product' ? 'Ficha del producto | Masiva Home' : page === 'help' ? 'Ayuda para tu compra | Masiva Home' : 'Masiva Home — Muebles que transforman tu hogar'
+    document.title = page === 'showroom' ? 'Showroom 3D | Masiva Home' : page === 'checkout' ? 'Finalizar compra | Masiva Home' : isCatalog ? 'Catálogo completo | Masiva Home' : page === 'product' ? 'Ficha del producto | Masiva Home' : page === 'help' ? 'Ayuda para tu compra | Masiva Home' : 'Masiva Home — Muebles que transforman tu hogar'
     const frame = requestAnimationFrame(() => {
-      if (page === 'help' || page === 'product' || page === 'checkout') {
+      if (page === 'help' || page === 'product' || page === 'checkout' || page === 'showroom') {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
         document.getElementById('contenido')?.focus({ preventScroll: true })
       } else if (isCatalog) {
@@ -75,11 +76,20 @@ export function App() {
       } else {
         const destination = window.location.hash.slice(1)
         if (!destination) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-        else document.getElementById(destination)?.scrollIntoView({ block: 'start' })
+        else {
+          document.getElementById(destination)?.scrollIntoView({ block: 'start' })
+          if (destination === 'showroom') {
+            document.querySelector<HTMLAnchorElement>('a[href="#recorrido-3d"]')?.focus({ preventScroll: true })
+          }
+        }
       }
     })
     return () => cancelAnimationFrame(frame)
   }, [isCatalog, page, productId])
+
+  if (page === 'showroom') {
+    return <CartProvider><ShowroomTour /></CartProvider>
+  }
 
   return (
     <CartProvider>
