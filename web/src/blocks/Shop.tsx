@@ -3,7 +3,7 @@ import { Button } from '../components/Button'
 import { ProductCard } from '../components/ProductCard'
 import { products } from '../content/demo'
 import { loadWooFeaturedProducts } from '../content/wooCatalog'
-import { CatalogCardLayout } from '../components/CatalogCard'
+import { WooCatalogCard } from '../components/WooCatalogCard'
 import { useCart } from '../lib/CartContext'
 import '../styles/catalog.css'
 
@@ -23,8 +23,7 @@ function WooFeaturedProducts() {
     {cards ? 'Consulta los productos disponibles en el catálogo.' : 'Cargando productos destacados…'}
   </p>
   return <div className="products products--preview">
-    {cards.map(({ id, ...card }) => <CatalogCardLayout
-      key={id} {...card} heading="h3" href={`#producto/${id}`} />)}
+    {cards.map(card => <WooCatalogCard key={card.id} product={card} />)}
   </div>
 }
 

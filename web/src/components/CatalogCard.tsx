@@ -11,12 +11,11 @@ type CatalogCardLayoutProps = {
   priceLabel: string
   detail?: string
   heading?: 'h2' | 'h3'
-} & (
-  | { href: string; onPreview?: never; action?: never }
-  | { href?: never; onPreview?: (trigger: HTMLButtonElement) => void; action?: ReactNode }
-)
+  onPreview?: (trigger: HTMLButtonElement) => void
+  action?: ReactNode
+}
 
-export function CatalogCardLayout({ name, image, priceLabel, detail, heading: Heading = 'h2', href, onPreview, action }: CatalogCardLayoutProps) {
+function CatalogCardLayout({ name, image, priceLabel, detail, heading: Heading = 'h2', onPreview, action }: CatalogCardLayoutProps) {
   const photo = image && <img src={image.src} alt={image.alt} width="600" height="600" loading="lazy" decoding="async" />
   const content = <>
     {onPreview ? (
@@ -32,14 +31,7 @@ export function CatalogCardLayout({ name, image, priceLabel, detail, heading: He
     </div>
   </>
 
-  return href ? (
-    <article className="catalog-card catalog-card--linked">
-      <a className="catalog-card__link" href={href} aria-label={`Ver producto: ${name}`}>
-        {content}
-        <span className="btn btn--ghost">Ver producto</span>
-      </a>
-    </article>
-  ) : <article className="catalog-card">{content}{action}</article>
+  return <article className="catalog-card">{content}{action}</article>
 }
 
 export function CatalogCard({ product, onPreview }: { product: DemoProduct; onPreview: (product: DemoProduct, trigger: HTMLButtonElement) => void }) {
