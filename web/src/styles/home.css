@@ -32,6 +32,31 @@
 .home-page .products--preview { max-width: 51rem; margin: 1.5rem auto 0; }
 .home-page .shop__catalog-link { margin-top: 1.5rem; }
 .home-page .shop__note { text-align: center; }
+
+@media (min-width: 901px) {
+  .home-page > #tienda {
+    /* The root already offsets the snap point by the sticky header height. */
+    scroll-margin-block-start: 0;
+    align-content: start;
+    padding-block: clamp(.75rem, 2dvh, 1.5rem);
+  }
+
+  .home-page #tienda .section__head {
+    gap: .5rem;
+    margin-bottom: clamp(.625rem, 1.5dvh, 1rem);
+  }
+
+  .home-page #tienda .products--preview { margin-top: 0; }
+  .home-page #tienda :is(.product, .catalog-card) { gap: clamp(.5rem, 1.25dvh, .875rem); }
+
+  .home-page #tienda :is(.product__media, .catalog-card__photo) {
+    max-block-size: clamp(5rem, calc(100dvh - var(--home-header-size) - 28rem), 21rem);
+  }
+
+  .home-page #tienda :is(.product__media, .catalog-card__photo) img { object-fit: contain; }
+  .home-page #tienda .shop__catalog-link { margin-top: clamp(.625rem, 1.5dvh, 1rem); }
+  .home-page #tienda .shop__note { margin-top: .5rem; }
+}
 .home-page .contact__grid { align-items: center; }
 .home-page .contact__list { margin-top: var(--space-5); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .home-page .contact__value { margin: 0; overflow-wrap: anywhere; }
