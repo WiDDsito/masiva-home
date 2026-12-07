@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { loadWooProduct, loadWooVariations } from '../content/wooCatalog'
-import { resolveWooVariation } from '../content/wooVariations'
-import type { VariationResolution } from '../content/wooVariations'
+import { initialWooVariation, resolveWooVariation } from '../content/wooVariations'
+import type { WooVariationPreset } from '../content/wooVariations'
+import { CatalogBreadcrumb } from '../components/CatalogBreadcrumb'
+import { readCatalogFilters } from '../lib/catalogRoute'
 import { Button } from '../components/Button'
 import { useCart } from '../lib/CartContext'
 import { ProductGallery } from '../components/ProductGallery'
@@ -14,7 +16,7 @@ type DetailsState =
   | { status: 'loading' | 'missing' | 'error' }
   | { status: 'ready'; product: Product }
 
-export function WooProductDetails({ id, catalogHref }: { id: number | null; catalogHref: string }) {
+export function WooProductDetails({ id, catalogHref, variationPreset }: { id: number | null; catalogHref: string; variationPreset?: WooVariationPreset }) {
   const [details, setDetails] = useState<DetailsState>({ status: id === null ? 'missing' : 'loading' })
   const [attempt, setAttempt] = useState(0)
 
@@ -34,9 +36,12 @@ export function WooProductDetails({ id, catalogHref }: { id: number | null; cata
   return (
     <section className="catalog-page woo-product-details" aria-labelledby="woo-product-title">
       <div className="container">
+        <CatalogBreadcrumb filters={readCatalogFilters(catalogHref)}
+          product={details.status === 'ready' ? details.product.name : 'Ficha del producto'}
+          productCategories={details.status === 'ready' ? details.product.categories : undefined} />
         <a className="link woo-product-details__back" href={catalogHref}>Volver al catálogo</a>
         {details.status === 'ready' ? (
-          <WooProductContent product={details.product} />
+          <WooProductContent product={details.product} variationPreset={variationPreset} />
         ) : (
           <div className="catalog-page__empty">
             <h1 id="woo-product-title">{details.status === 'missing' ? 'Producto no encontrado' : 'Ficha del producto'}</h1>
@@ -60,19 +65,12 @@ type VariantsState =
   | { status: 'loading' | 'error' }
   | { status: 'ready'; items: Variants }
 
-interface Selection {
-  values: ReadonlyMap<string, string>
-  resolution: VariationResolution
-}
-
-const emptySelection: Selection = { values: new Map(), resolution: { status: 'incomplete' } }
-
-function WooProductContent({ product }: { product: Product }) {
+function WooProductContent({ product, variationPreset }: { product: Product; variationPreset?: WooVariationPreset }) {
   const { wooCheckoutUrl } = useCart()
   const group = product.variationGroup
   const [variants, setVariants] = useState<VariantsState>({ status: 'loading' })
   const [variantAttempt, setVariantAttempt] = useState(0)
-  const [selection, setSelection] = useState(emptySelection)
+  const [selection, setSelection] = useState(() => initialWooVariation(group, variationPreset))
   const [photo, setPhoto] = useState(0)
 
   useEffect(() => {
@@ -86,7 +84,9 @@ function WooProductContent({ product }: { product: Product }) {
     return () => controller.abort()
   }, [product.id, group, variantAttempt])
 
-  const { resolution } = selection
+  const resolution = group && variants.status === 'ready'
+    ? resolveWooVariation(group.axes, selection, variants.items.values())
+    : { status: 'incomplete' as const }
   const selected = resolution.status === 'matched' && variants.status === 'ready'
     ? variants.items.get(resolution.id)
     : undefined
@@ -94,7 +94,7 @@ function WooProductContent({ product }: { product: Product }) {
   const item: Omit<WooAddItem, 'quantity'> | undefined = group
     ? selected && {
       id: selected.id,
-      variation: group.axes.map(({ key }) => ({ attribute: key, value: selection.values.get(key)! })),
+      variation: group.axes.map(({ key }) => ({ attribute: key, value: selection.get(key)! })),
     }
     : { id: product.id }
   const photos = selected?.photos.some(image => image.src !== product.photos[0]?.src)
@@ -103,12 +103,11 @@ function WooProductContent({ product }: { product: Product }) {
 
   function choose(key: string, value: string) {
     if (!group || variants.status !== 'ready') return
-    const items = variants.items
     setSelection(current => {
-      const values = new Map(current.values)
+      const values = new Map(current)
       if (value) values.set(key, value)
       else values.delete(key)
-      return { values, resolution: resolveWooVariation(group.axes, values, items.values()) }
+      return values
     })
     setPhoto(0)
   }
@@ -136,7 +135,7 @@ function WooProductContent({ product }: { product: Product }) {
             <legend>Elige una variante</legend>
             {group.axes.map(axis => <label key={axis.key}>
               <span>{axis.name}</span>
-              <select value={selection.values.get(axis.key) ?? ''} onChange={event => choose(axis.key, event.target.value)}>
+              <select value={selection.get(axis.key) ?? ''} onChange={event => choose(axis.key, event.target.value)}>
                 <option value="">Selecciona una opción</option>
                 {axis.terms.map(term => <option key={term.slug} value={term.slug}>{term.name}</option>)}
               </select>
@@ -147,8 +146,8 @@ function WooProductContent({ product }: { product: Product }) {
                 : resolution.status === 'ambiguous' ? 'No pudimos identificar una variante para esta selección.'
                 : ''}
             </p>
-            {selection.values.size > 0 && <Button variant="ghost" onClick={() => {
-              setSelection(emptySelection)
+            {selection.size > 0 && <Button variant="ghost" onClick={() => {
+              setSelection(new Map())
               setPhoto(0)
             }}>Limpiar selección</Button>}
           </fieldset>)}
