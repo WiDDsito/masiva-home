@@ -39,9 +39,6 @@ export function MegaMenu({ onSelect, mobile = false }: { onSelect: (id: string) 
           onKeyDown={event => moveTab(event, index)}>{group.name}</button>)}
       </div>
       <div className="mega__group" role="tabpanel" id={panelId} aria-labelledby={menuId + '-tab-' + active}>
-        <a className="link mega__group-link" href={catalogHrefFor(group.id)} onClick={event => navigate(event, group.id)}>
-          Ver {group.name}
-        </a>
         <div className="mega__cards">
           {group.ids.map(id => (
             <a key={id} className="mega__link" href={catalogHrefFor(id)} onClick={event => navigate(event, id)}>
@@ -49,6 +46,12 @@ export function MegaMenu({ onSelect, mobile = false }: { onSelect: (id: string) 
               <span>{productFamilies.find(family => family.id === id)?.name}</span>
             </a>
           ))}
+          <a className="mega__link" href={catalogHrefFor(group.id)} onClick={event => navigate(event, group.id)}>
+            <span className="mega__group-card">
+              <span>Ver todo en {group.name} <span className="mega__group-arrow" aria-hidden="true">→</span></span>
+            </span>
+            <span aria-hidden="true">Ver todo</span>
+          </a>
         </div>
       </div>
       <a className="mega__all btn btn--primary" href="#catalogo" onClick={event => navigate(event, 'all')}>Ver toda la tienda</a>
